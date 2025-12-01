@@ -1,0 +1,77 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  USER
+  ADMIN
+}
+
+model User {
+  id        String   @id @default(uuid())
+  email     String   @unique
+  password  String?
+  name      String?
+  role      Role     @default(USER)
+  googleId  String?  @unique
+  vehicles  Vehicle[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Vehicle {
+  id              String       @id @default(uuid())
+  userId          String
+  user            User         @relation(fields: [userId], references: [id])
+  name            String
+  plateNumber     String
+  photoUrl        String?
+  currentOdometer Int
+  dailyUsageAvg   Int          @default(20)
+  serviceLogs     ServiceLog[]
+  taxRecords      TaxRecord[]
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
+}
+
+enum ServiceType {
+  OIL_CHANGE
+  TUNE_UP
+  PART_REPLACEMENT
+  OTHER
+}
+
+model ServiceLog {
+  id                String      @id @default(uuid())
+  vehicleId         String
+  vehicle           Vehicle     @relation(fields: [vehicleId], references: [id])
+  date              DateTime
+  odometerAtService Int
+  totalCost         Float
+  notes             String?
+  type              ServiceType
+  createdAt         DateTime    @default(now())
+  updatedAt         DateTime    @updatedAt
+}
+
+enum TaxType {
+  ANNUAL_STNK
+  FIVE_YEAR_PLAT
+}
+
+model TaxRecord {
+  id        String   @id @default(uuid())
+  vehicleId String
+  vehicle   Vehicle  @relation(fields: [vehicleId], references: [id])
+  type      TaxType
+  dueDate   DateTime
+  cost      Float
+  isPaid    Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
